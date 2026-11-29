@@ -87,6 +87,13 @@ async function req(chain: ChainConfig, path: string, init: RequestInit = {}, byp
 type Stats = { funded_txo_count: number; funded_txo_sum: number; spent_txo_sum: number; tx_count: number };
 export type EsploraAddress = { chain_stats: Stats; mempool_stats: Stats };
 export type EsploraUtxo = { txid: string; vout: number; value: number; status: { confirmed: boolean; block_height?: number } };
+export type EsploraTx = {
+  txid: string;
+  fee: number;
+  status: { confirmed: boolean; block_time?: number };
+  vin: { prevout?: { scriptpubkey_address?: string; value?: number } }[];
+  vout: { scriptpubkey_address?: string; value: number }[];
+};
 
 export async function addressStats(chain: ChainConfig, address: string): Promise<EsploraAddress> {
   return (await req(chain, `/address/${address}`)).json();
@@ -94,6 +101,11 @@ export async function addressStats(chain: ChainConfig, address: string): Promise
 
 export async function addressUtxos(chain: ChainConfig, address: string): Promise<EsploraUtxo[]> {
   return (await req(chain, `/address/${address}/utxo`)).json();
+}
+
+export async function addressTransactions(chain: ChainConfig, address: string, lastTxid?: string): Promise<EsploraTx[]> {
+  const path = lastTxid ? `/address/${address}/txs/chain/${lastTxid}` : `/address/${address}/txs`;
+  return (await req(chain, path)).json();
 }
 
 export async function feeEstimates(chain: ChainConfig): Promise<Record<string, number>> {

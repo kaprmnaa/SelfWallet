@@ -30,10 +30,11 @@ export function keysFor(account: Account): Promise<Keys> {
   return p;
 }
 
-/** ID baris yang opaque tapi deterministik: transaksi yang sama dari dua perangkat jatuh ke baris yang sama. */
-export async function rowId(account: Account, item: Pick<HistoryItem, "chainId" | "hash">): Promise<string> {
+/** ID baris deterministik supaya transaksi yang sama dari dua perangkat jatuh ke baris yang sama. */
+export async function rowId(account: Account, item: Pick<HistoryItem, "chainId" | "hash" | "eventId">): Promise<string> {
   const k = await keysFor(account);
-  return bytesToHex(hmac(sha256, k.idKey, utf8ToBytes(`${item.chainId}:${item.hash}`))).slice(0, 32);
+  const eventId = item.eventId ? `:${item.eventId}` : "";
+  return bytesToHex(hmac(sha256, k.idKey, utf8ToBytes(`${item.chainId}:${item.hash}${eventId}`))).slice(0, 32);
 }
 
 const aad = (ref: string, id: string) => utf8ToBytes(`${ref}:${id}`) as BufferSource;
@@ -64,7 +65,21 @@ export function parseItem(raw: unknown): HistoryItem | null {
   if (typeof o.chainId !== "number" || !Number.isInteger(o.chainId)) return null;
   if (typeof o.ts !== "number" || !Number.isFinite(o.ts)) return null;
   if (!STATUS.includes(o.status as (typeof STATUS)[number])) return null;
-  return { hash: o.hash, chainId: o.chainId, from: o.from, to: o.to, amount: o.amount, symbol: o.symbol, ts: o.ts, status: o.status as HistoryItem["status"] };
+  if (o.eventId !== undefined && (typeof o.eventId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(o.eventId))) return null;
+  const direction = o.direction === "incoming" || o.direction === "outgoing" ? o.direction : undefined;
+  const eventId = o.eventId as string | undefined;
+  return {
+    hash: o.hash,
+    chainId: o.chainId,
+    from: o.from,
+    to: o.to,
+    amount: o.amount,
+    symbol: o.symbol,
+    ts: o.ts,
+    status: o.status as HistoryItem["status"],
+    ...(direction ? { direction } : {}),
+    ...(eventId ? { eventId } : {}),
+  };
 }
 
 export async function decryptItem(account: Account, id: string, payload: string): Promise<HistoryItem | null> {

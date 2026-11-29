@@ -13,6 +13,8 @@ export type HistoryItem = {
   symbol: string;
   ts: number;
   status: "pending" | "success" | "failed";
+  direction?: "incoming" | "outgoing";
+  eventId?: string;
 };
 
 const HISTORY_CAP = 300;
@@ -149,10 +151,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const mergeHistory = useCallback((items: HistoryItem[]) => {
     if (items.length === 0) return;
     setHistory((l: HistoryItem[]) => {
-      const map = new Map<string, HistoryItem>(l.map((x) => [`${x.chainId}:${x.hash}`, x]));
+      const map = new Map<string, HistoryItem>(l.map((x) => [`${x.chainId}:${x.hash}:${x.eventId ?? ""}`, x]));
       let changed = false;
       for (const r of items) {
-        const k = `${r.chainId}:${r.hash}`;
+        const k = `${r.chainId}:${r.hash}:${r.eventId ?? ""}`;
         const cur = map.get(k);
         if (!cur) {
           map.set(k, r);

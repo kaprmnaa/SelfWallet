@@ -99,9 +99,8 @@ atau koin native, termasuk testnet untuk uji coba). Progres, grafik perjalanan, 
   Kurs Rupiah dari `open.er-api.com` (cadangan Frankfurter); bila tidak ada, Rupiah tidak ditampilkan (tidak dikarang). Tiap sumber punya jeda sendiri (2 menit setelah gagal), hasil di-cache 5 menit,
   dan data lama (<= 24 jam) dipakai bila semua sumber gagal. **Perlindungan token spam:** harga DEX hanya diterima jika likuiditas pasangan >= $50.000 dan harga DefiLlama jika confidence >= 0,8;
   token yang tidak lolos tetap "tanpa harga" supaya total aset dan Goal tidak menyesatkan. Yang dikirim ke penyedia hanya id koin, simbol, dan alamat contract token (bukan alamat dompet Anda).
-- **Riwayat tersinkron (terenkripsi):** setelah masuk (tab Goal), riwayat transaksi tersimpan di Supabase dan terlihat di perangkat mana pun yang membuka wallet
-  yang sama. Dienkripsi di perangkat (AES-GCM, kunci diturunkan dari private key): server hanya melihat ciphertext, penanda wallet, chain id, dan waktu.
-  Hash, alamat, jumlah, dan status tidak terbaca. Hanya pengiriman yang tercatat (swap belum). Jalankan ulang `supabase/schema.sql` untuk tabel `tx_history`.
+- **Riwayat otomatis:** transaksi masuk/keluar dimuat dari explorer atau RPC publik saat tab Riwayat dibuka, tanpa perlu masuk dengan email lama. Wallet EVM mencoba Routescan lalu explorer Blockscout yang dikonfigurasi atau tersedia untuk chain; Bitcoin memakai Esplora; Solana memakai RPC; Zcash memakai Blockchair/Blockbook jika tersedia. Dukungan dan batas riwayat mengikuti indeks tiap penyedia. Untuk BNB Chain, masukkan API key BscScan/Etherscan pada tab Riwayat jika Routescan tidak mendukung chain; key disimpan lokal di browser dan dikirim ke API Etherscan V2 bersama alamat wallet. Custom chain yang tidak punya indexer publik mungkin memerlukan API key atau endpoint riwayat yang kompatibel. Alamat wallet dikirim ke penyedia publik untuk pencarian.
+  **Sinkron lintas perangkat (opsional):** setelah masuk di tab Goal, riwayat tersimpan di Supabase dalam bentuk terenkripsi (AES-GCM, kunci diturunkan dari private key); server tidak bisa membaca hash, alamat, jumlah, atau status. Jalankan `supabase/schema.sql` untuk tabel `tx_history`.
 - **Pembatalan:** ajukan, tunggu 24 jam, lalu konfirmasi (bisa ditarik kembali). Ini gesekan sengaja terhadap keputusan impulsif.
 
 ### Batasan penting

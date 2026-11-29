@@ -17,7 +17,7 @@ export function useHistorySync(account: Account, owner: string | null | undefine
   const { history, mergeHistory } = useSettings();
   const [state, setState] = useState<HistorySyncState>({ status: "off" });
   const [ready, setReady] = useState(false);
-  const pushed = useRef(new Map<string, string>()); // "chainId:hash" -> status yang sudah ada di server
+  const pushed = useRef(new Map<string, string>()); // id event -> status yang sudah ada di server
   const mergeRef = useRef(mergeHistory);
   mergeRef.current = mergeHistory;
 
@@ -47,7 +47,7 @@ export function useHistorySync(account: Account, owner: string | null | undefine
           await Promise.all(((data ?? []) as Row[]).map((r) => decryptItem(account, r.id, r.payload)))
         ).filter((x): x is NonNullable<typeof x> => !!x);
         if (stopped) return;
-        for (const i of items) pushed.current.set(`${i.chainId}:${i.hash}`, i.status);
+        for (const i of items) pushed.current.set(`${i.chainId}:${i.hash}:${i.eventId ?? ""}`, i.status);
         mergeRef.current(items);
 
         const channel = sb
@@ -57,7 +57,7 @@ export function useHistorySync(account: Account, owner: string | null | undefine
             if (!r || r.wallet_ref !== keys.ref || typeof r.id !== "string" || typeof r.payload !== "string") return;
             const item = await decryptItem(account, r.id, r.payload);
             if (item && !stopped) {
-              pushed.current.set(`${item.chainId}:${item.hash}`, item.status);
+              pushed.current.set(`${item.chainId}:${item.hash}:${item.eventId ?? ""}`, item.status);
               mergeRef.current([item]);
             }
           })
@@ -81,7 +81,7 @@ export function useHistorySync(account: Account, owner: string | null | undefine
   useEffect(() => {
     if (!ready) return;
     const mine = history.filter((h) => h.from === account.address || (!!owner && h.from === owner));
-    const todo = mine.filter((h) => pushed.current.get(`${h.chainId}:${h.hash}`) !== h.status);
+    const todo = mine.filter((h) => pushed.current.get(`${h.chainId}:${h.hash}:${h.eventId ?? ""}`) !== h.status);
     if (todo.length === 0) return;
     let cancelled = false;
     (async () => {
@@ -95,7 +95,7 @@ export function useHistorySync(account: Account, owner: string | null | undefine
         );
         const { error } = await sb.from("tx_history").upsert(rows, { onConflict: "user_id,id" });
         if (error) throw new Error(error.message);
-        for (const h of todo) pushed.current.set(`${h.chainId}:${h.hash}`, h.status);
+        for (const h of todo) pushed.current.set(`${h.chainId}:${h.hash}:${h.eventId ?? ""}`, h.status);
         if (!cancelled) setState({ status: "synced" });
       } catch (e) {
         if (!cancelled) setState({ status: "error", message: e instanceof Error ? e.message : "Gagal menyimpan riwayat." });

@@ -238,7 +238,7 @@ export default function Dashboard({ account }: { account: Account }) {
                 )}
               {activeTab === "token" && inCard(<TokensPanel chain={chain} owner={account.address} />)}
               {activeTab === "riwayat" &&
-                inCard(owner ? <HistoryPanel chain={chain} address={owner} syncStatus={sync.state.status} hsync={hsync} /> : <PanelSkeleton />)}
+                inCard(owner ? <HistoryPanel chain={chain} address={owner} account={account} syncStatus={sync.state.status} hsync={hsync} /> : <PanelSkeleton />)}
               {activeTab === "akun" && (
                 <AccountPanel
                   walletName={walletName}

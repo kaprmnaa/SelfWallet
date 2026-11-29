@@ -21,6 +21,8 @@ import { MAX_INPUTS, MIN_CHANGE, compactSize, i64, parseV5, planSpend, serialize
 import { zecBalance, zecBalanceOrStale, zecBroadcast, zecTip, zecTxStatus } from "../src/chains/zcash/provider";
 import { nativePrices, tokenPrices, resetPriceState, MIN_LIQUIDITY_USD } from "../src/lib/prices";
 import { parseItem } from "../src/history/crypto";
+import { getHistoryApiKey, setHistoryApiKey } from "../src/history/apiKey";
+import { fetchOnchainHistory } from "../src/history/onchain";
 import { verifyAssertion, derToRaw, b64u } from "../src/txauth/webauthn";
 import { getTxSettings, setSendMode, clearTxAuth, assertTxAuthorized } from "../src/txauth/store";
 import { normalizeAddress, sameAddress, validateContact, isContact, isRecipientAllowed, type Contact } from "../src/contacts/logic";
@@ -312,6 +314,7 @@ ok("waktu: format sisa", formatRemaining(90_061_000) === "1 hari 1 jam 2 menit" 
 /* ------------------------------------------------- Riwayat: validasi data server */
 const HI = { hash: "0xabc123def", chainId: 56, from: "0xF00", to: "0xBA5", amount: "0.00032147", symbol: "BNB", ts: 1700000000000, status: "success" };
 ok("riwayat: item valid diterima", parseItem(HI)?.hash === "0xabc123def");
+ok("riwayat: arah dan id event valid dipertahankan", parseItem({ ...HI, direction: "incoming", eventId: "log-3" })?.direction === "incoming" && parseItem({ ...HI, eventId: "../bad" }) === null);
 ok("riwayat: field tak dikenal dibuang", !("evil" in (parseItem({ ...HI, evil: "x" }) ?? {})));
 ok("riwayat: status asing ditolak", parseItem({ ...HI, status: "hacked" }) === null);
 ok("riwayat: hash berisi karakter aneh ditolak (anti URL explorer palsu)", parseItem({ ...HI, hash: "0xab/../../evil" }) === null && parseItem({ ...HI, hash: "0xab?x=1" }) === null);
@@ -805,6 +808,119 @@ await tokenPrices(56, [T2]).catch(() => {});
 ok("jeda: setelah Llama gagal, permintaan berikutnya tidak menyentuh Llama selama 2 menit", l1 === 1 && hits(LL) === 1);
 
 globalThis.fetch = realFetchPr;
+}
+
+{
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const values = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    },
+  });
+  try {
+    setHistoryApiKey(56, " test-api-key ");
+    ok("riwayat: API key disimpan lokal setelah spasi tepi dirapikan", getHistoryApiKey(56) === "test-api-key");
+    setHistoryApiKey(56, "");
+    ok("riwayat: API key dapat dihapus dari penyimpanan lokal", getHistoryApiKey(56) === "");
+  } finally {
+    if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+}
+
+{
+  const owner = "0x1111111111111111111111111111111111111111";
+  const recipient = "0x2222222222222222222222222222222222222222";
+  const outgoingHash = `0x${"a".repeat(64)}`;
+  const incomingHash = `0x${"b".repeat(64)}`;
+  const tokenHash = outgoingHash;
+  const originalFetch = globalThis.fetch;
+  const chain = { chainId: 8453, name: "Base", symbol: "ETH", testnet: false, custom: true, rpcUrls: [], explorer: "https://basescan.org" };
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(String(input));
+    const action = url.searchParams.get("action");
+    const result = action === "txlist"
+      ? [
+          { hash: outgoingHash, from: owner, to: recipient, value: "1000000000000000000", timeStamp: "1700000000", txreceipt_status: "1" },
+          { hash: incomingHash, from: recipient, to: owner, value: "2000000000000000000", timeStamp: "1700000001", txreceipt_status: "1" },
+        ]
+      : action === "tokentx"
+        ? [{ hash: tokenHash, from: owner, to: recipient, value: "1000000", tokenDecimal: "6", tokenSymbol: "USDC", logIndex: "4", timeStamp: "1700000000" }]
+        : [];
+    return new Response(JSON.stringify({ status: "1", message: "OK", result }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const items = await fetchOnchainHistory(chain, { address: owner } as never, owner);
+    ok("riwayat: EVM mengambil transaksi keluar/masuk tanpa login email", items.some((x) => x.hash === outgoingHash && x.direction === "outgoing") && items.some((x) => x.hash === incomingHash && x.direction === "incoming"));
+    ok("riwayat: transfer token on-chain tetap jadi item terpisah", items.some((x) => x.hash === tokenHash && x.symbol === "USDC" && x.eventId === "log-4"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+{
+  const owner = "0x1111111111111111111111111111111111111111";
+  const txHash = `0x${"c".repeat(64)}`;
+  const originalFetch = globalThis.fetch;
+  const chain = { chainId: 137, name: "Polygon", symbol: "POL", testnet: false, rpcUrls: [], explorer: "https://polygonscan.com" };
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(String(input));
+    if (url.hostname === "api.routescan.io") {
+      return new Response(JSON.stringify({ status: "0", message: "NOTOK", result: "chain not supported" }), { status: 200 });
+    }
+    if (url.hostname === "polygon.blockscout.com") {
+      const items = url.pathname.endsWith("/token-transfers")
+        ? []
+        : [{
+            hash: txHash,
+            from: { hash: "0x2222222222222222222222222222222222222222" },
+            to: { hash: owner },
+            value: "1000000000000000000",
+            timestamp: "2026-11-28T12:00:00Z",
+            status: "ok",
+          }];
+      return new Response(JSON.stringify({ items }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+  try {
+    const items = await fetchOnchainHistory(chain, { address: owner } as never, owner);
+    ok("riwayat: chain unsupported Routescan beralih ke Blockscout jaringan", items.length === 1 && items[0].direction === "incoming" && items[0].hash === txHash);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+{
+  const owner = "0x1111111111111111111111111111111111111111";
+  const recipient = "0x2222222222222222222222222222222222222222";
+  const txHash = `0x${"d".repeat(64)}`;
+  const originalFetch = globalThis.fetch;
+  const chain = { chainId: 56, name: "BNB Chain", symbol: "BNB", testnet: false, rpcUrls: [], explorer: "https://bscscan.com" };
+  let usedEtherscanV2 = false;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(String(input));
+    if (url.hostname === "api.routescan.io") {
+      return new Response(JSON.stringify({ status: "0", message: "NOTOK", result: "chain not supported" }), { status: 200 });
+    }
+    if (url.hostname === "api.etherscan.io") {
+      usedEtherscanV2 = url.pathname === "/v2/api" && url.searchParams.get("chainid") === "56" && url.searchParams.get("apikey") === "test-api-key";
+      const result = url.searchParams.get("action") === "txlist"
+        ? [{ hash: txHash, from: owner, to: recipient, value: "1000000000000000000", timeStamp: "1700000000", txreceipt_status: "1" }]
+        : [];
+      return new Response(JSON.stringify({ status: "1", message: "OK", result }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+  try {
+    const items = await fetchOnchainHistory(chain, { address: owner } as never, owner, "test-api-key");
+    ok("riwayat: API key Etherscan V2 dipakai untuk BNB dengan chain ID 56", usedEtherscanV2 && items.length === 1 && items[0].hash === txHash && items[0].direction === "outgoing");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 }
 
 laneTest().then(() => {

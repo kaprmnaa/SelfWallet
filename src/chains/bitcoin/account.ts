@@ -33,6 +33,8 @@ export type BtcScan = {
   changeIndex: number;
   /** Alamat indeks 0 (identitas stabil wallet ini untuk riwayat). */
   ownerKey: string;
+  /** Semua alamat yang pernah dipakai, termasuk yang dananya sudah habis. */
+  usedAddresses: string[];
   utxos: BtcUtxo[];
   confirmed: bigint;
   unconfirmed: bigint;
@@ -145,6 +147,7 @@ async function doScan(chain: ChainConfig, node: HDKey, net: BtcNet, ownerKey: st
     changeAddress: btcAddressAt(node, net, 1, changeIndex).address,
     changeIndex,
     ownerKey,
+    usedAddresses: [...rx.used, ...ch.used].map((u) => u.address),
     utxos,
     confirmed,
     unconfirmed,
