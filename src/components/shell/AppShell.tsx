@@ -41,10 +41,10 @@ export default function AppShell({ items, active, onNavigate, title, wallet, net
         {/* ---------- Sidebar (desktop) ---------- */}
         <aside className="glass-surface glass-rim sticky top-6 hidden h-[calc(100dvh-3rem)] flex-col rounded-[2rem] p-4 lg:flex">
           <div className="flex items-center gap-3 px-2 pb-5 pt-1 text-zinc-50">
-            <span className="glass grid size-9 place-items-center rounded-xl border border-white/10 text-accent">
+            <span className="grid size-10 place-items-center rounded-xl border border-accent/20 bg-accent/[0.08] text-accent">
               <Key />
             </span>
-            <span className="text-lg font-medium tracking-tight">Kunci</span>
+            <span className="text-xl font-semibold tracking-tight">Kunci</span>
           </div>
 
           {wallet("sidebar")}
@@ -98,7 +98,7 @@ export default function AppShell({ items, active, onNavigate, title, wallet, net
             {network("top")}
           </div>
 
-          <main className="mx-auto max-w-4xl px-4 pb-32 pt-5 lg:pb-10 lg:pt-0">
+          <main className="mx-auto max-w-4xl px-4 pb-32 pt-5 lg:pb-10 lg:pt-1">
             {banner && <div className="mb-4 hidden lg:block">{banner}</div>}
             <div className="mb-5 flex items-center justify-between gap-4 lg:mb-6">
               <h1 className="text-2xl font-semibold tracking-tight text-zinc-50 lg:text-[1.65rem]">{title}</h1>

@@ -38,7 +38,7 @@ export default function NetworkCard(p: Props) {
   const tint = chainTint(p.symbol);
   return (
     <section
-      className="glass-surface glass-rim relative overflow-hidden rounded-[2rem] p-6 sm:p-7"
+      className="glass-surface glass-rim relative overflow-hidden rounded-[1.75rem] p-5 sm:p-7"
       style={{ "--tint": tint } as CSSProperties}
       aria-label={`Saldo ${p.name}`}
     >
@@ -57,7 +57,7 @@ export default function NetworkCard(p: Props) {
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-black/20"
+              className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/[0.08] bg-black/20"
               style={{ boxShadow: "0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent), 0 0 26px color-mix(in srgb, var(--tint) 32%, transparent)" }}
             >
               <CoinIcon symbol={p.symbol} size={28} />

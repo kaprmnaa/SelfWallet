@@ -109,11 +109,10 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(42% 38% at 14% 8%, rgba(57, 139, 255, 0.38), transparent 70%),
-    radial-gradient(36% 32% at 88% 14%, rgba(39, 216, 255, 0.2), transparent 70%),
-    radial-gradient(46% 42% at 72% 96%, rgba(36, 87, 214, 0.42), transparent 70%),
-    radial-gradient(34% 30% at 6% 82%, rgba(146, 112, 255, 0.14), transparent 70%),
-    linear-gradient(180deg, #0B1730 0%, #070D1A 60%);
+    radial-gradient(38% 34% at 12% 6%, rgba(57, 139, 255, 0.18), transparent 72%),
+    radial-gradient(34% 30% at 88% 18%, rgba(39, 216, 255, 0.09), transparent 72%),
+    radial-gradient(42% 38% at 78% 92%, rgba(36, 87, 214, 0.16), transparent 72%),
+    linear-gradient(180deg, #0B1528 0%, #070D1A 58%, #060A12 100%);
 }
 @media (min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
   body::before {
@@ -151,7 +150,7 @@ body::before {
    * hasilnya tetap terlihat seperti kaca.
    */
   .glass-surface {
-    background-color: rgba(17, 29, 51, 0.38);
+    background-color: rgba(13, 24, 42, 0.72);
   }
 
   /* Kaca untuk overlay (modal, popover): lebih pekat, blur kuat. Hanya dipasang pada elemen yang tidak punya anak fixed. */

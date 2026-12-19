@@ -60,8 +60,8 @@ type DoneProps = { onDone?: () => void };
 export default function Onboarding() {
   const [mode, setMode] = useState<Mode>("unlock");
   return (
-    <main className="grid min-h-[100dvh] place-items-center overflow-x-clip px-6 py-12">
-      <div className="glass-surface glass-rim w-full max-w-sm rounded-[2rem] p-7 sm:p-8">
+    <main className="grid min-h-[100dvh] place-items-center overflow-x-clip px-4 py-10 sm:px-6">
+      <div className="glass-surface glass-rim w-full max-w-[26rem] rounded-[1.75rem] p-6 sm:p-8">
         <div className="mb-8 flex items-center gap-3 text-zinc-50">
           <span className="glass grid size-9 place-items-center rounded-xl border border-white/10 text-accent">
             <Key />
